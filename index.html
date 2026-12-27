@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="bn">
 <head>
 <meta charset="utf-8">
@@ -105,6 +105,182 @@ nav button[aria-pressed=true]{background:var(--gold);color:#2a1500;font-weight:6
 <section class="box" data-t="c"><h3>💛 মনের কথা</h3><p>যাকে বা যে বিষয় নিয়ে ভাবছ, মন খুলে লেখো। আমি AI, বন্ধুর মতো শুনব।</p><p><b>তোমার পছন্দের মানুষকে কি ইমপ্রেস করতে চাও? তাহলে তার নাম আর তাকে তোমার কেমন লাগে বলো।</b></p><div id="log" role="log" style="max-height:300px;overflow:auto;text-align:left"></div><textarea id="ci" rows="7" maxlength="2000" placeholder="তোমার পছন্দের মানুষের কথা, মনের সব কথা এখানে লেখো..." aria-label="তোমার মনের কথা" style="width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #ffffff40;background:#0d0724;color:var(--ink)"></textarea><button class="b" id="send">কীভাবে ইমপ্রেস করব?</button></section>
 
 </main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, getDocs,
+  query, orderBy, limit, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {
+  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCLwc0J-I13a1hlxJmZ-fSGciVVQiW66fo",
+  authDomain: "ak-world-future.firebaseapp.com",
+  projectId: "ak-world-future",
+  storageBucket: "ak-world-future.firebasestorage.app",
+  messagingSenderId: "689358953758",
+  appId: "1:689358953758:web:3b38c1625fefcc8a0b3d0f",
+  measurementId: "G-CCY7MY36B5"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+const ADMIN = "abuhurayraadnan605@gmail.com";
+
+window.firebaseReady = Promise.resolve(true);
+
+window.saveVisitorMessage = async (message) => {
+  if (typeof message !== "string" || !message.trim()) {
+    throw new Error("Empty message");
+  }
+  await addDoc(collection(db, "visitorMessages"), {
+    message: message.trim().slice(0, 2000),
+    createdAt: serverTimestamp()
+  });
+};
+
+function adminPanel() {
+  if (document.getElementById("ak-admin-panel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "ak-admin-panel";
+  panel.style.cssText = `
+    position:fixed;inset:0;z-index:99999;background:#08051af5;
+    color:#fff;padding:20px;overflow:auto;font:16px Arial,sans-serif;
+  `;
+
+  panel.innerHTML = `
+    <div style="max-width:650px;margin:35px auto;background:#21144a;
+      padding:22px;border:1px solid #ffffff44;border-radius:18px">
+      <h2 style="color:#ffd27a">🔐 AK Future Admin</h2>
+      <p id="ak-admin-status">Admin Login</p>
+      <form id="ak-admin-login">
+        <input id="ak-admin-email" type="email" placeholder="Admin email"
+          autocomplete="username" required
+          style="box-sizing:border-box;width:100%;padding:12px;margin:8px 0">
+        <input id="ak-admin-password" type="password" placeholder="Password"
+          autocomplete="current-password" required
+          style="box-sizing:border-box;width:100%;padding:12px;margin:8px 0">
+        <button style="padding:12px;width:100%;cursor:pointer">Login</button>
+      </form>
+      <div id="ak-admin-messages"></div>
+      <button id="ak-admin-refresh" style="display:none;padding:10px;margin:8px">
+        Refresh messages
+      </button>
+      <button id="ak-admin-logout" style="display:none;padding:10px;margin:8px">
+        Logout
+      </button>
+      <button id="ak-admin-close" style="padding:10px;margin:8px">
+        Close
+      </button>
+    </div>`;
+
+  document.body.append(panel);
+
+  const status = panel.querySelector("#ak-admin-status");
+  const login = panel.querySelector("#ak-admin-login");
+  const messages = panel.querySelector("#ak-admin-messages");
+  const refresh = panel.querySelector("#ak-admin-refresh");
+  const logout = panel.querySelector("#ak-admin-logout");
+
+  async function loadMessages() {
+    messages.textContent = "Loading messages...";
+    try {
+      const q = query(
+        collection(db, "visitorMessages"),
+        orderBy("createdAt", "desc"),
+        limit(200)
+      );
+      const result = await getDocs(q);
+      messages.replaceChildren();
+
+      if (result.empty) {
+        messages.textContent = "এখনো কোনো মেসেজ আসেনি।";
+        return;
+      }
+
+      result.forEach((item) => {
+        const data = item.data();
+        const card = document.createElement("div");
+        card.style.cssText =
+          "background:#0d0724;padding:14px;margin:12px 0;border-radius:12px;text-align:left";
+        const date = document.createElement("small");
+        date.textContent = data.createdAt?.toDate
+          ? data.createdAt.toDate().toLocaleString()
+          : "সময় পাওয়া যায়নি";
+        const body = document.createElement("p");
+        body.style.whiteSpace = "pre-wrap";
+        body.textContent = data.message || "";
+        card.append(date, body);
+        messages.append(card);
+      });
+      status.textContent = "Saved visitor messages: " + result.size;
+    } catch (error) {
+      messages.textContent = "মেসেজ লোড হয়নি: " + error.message;
+    }
+  }
+
+  login.onsubmit = async (event) => {
+    event.preventDefault();
+    status.textContent = "Logging in...";
+    try {
+      const email = panel.querySelector("#ak-admin-email").value.trim();
+      const password = panel.querySelector("#ak-admin-password").value;
+      if (email.toLowerCase() !== ADMIN) {
+        throw new Error("Admin email অনুমোদিত নয়");
+      }
+      const credential = await signInWithEmailAndPassword(auth, email, password);
+      if (credential.user.email?.toLowerCase() !== ADMIN) {
+        await signOut(auth);
+        throw new Error("Not authorized");
+      }
+      login.style.display = "none";
+      refresh.style.display = "inline-block";
+      logout.style.display = "inline-block";
+      await loadMessages();
+    } catch (error) {
+      status.textContent = "Login failed: " + error.message;
+    }
+  };
+
+  refresh.onclick = loadMessages;
+  logout.onclick = async () => {
+    await signOut(auth);
+    login.style.display = "block";
+    refresh.style.display = "none";
+    logout.style.display = "none";
+    messages.replaceChildren();
+    status.textContent = "Logged out";
+  };
+
+  panel.querySelector("#ak-admin-close").onclick = () => {
+    panel.remove();
+    if (location.hash === "#admin") {
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+  };
+
+  onAuthStateChanged(auth, async (user) => {
+    if (user?.email?.toLowerCase() === ADMIN) {
+      login.style.display = "none";
+      refresh.style.display = "inline-block";
+      logout.style.display = "inline-block";
+      await loadMessages();
+    } else {
+      login.style.display = "block";
+    }
+  });
+}
+
+function checkAdminRoute() {
+  if (location.hash === "#admin") adminPanel();
+}
+window.addEventListener("hashchange", checkAdminRoute);
+checkAdminRoute();
+</script>
 <script>
 const $=id=>document.getElementById(id);
 const data={
@@ -219,7 +395,18 @@ function cover(){sc2.style.background='center/contain';sc2.dataset.t=pool[Math.f
 const rub=e=>{const r=sc2.getBoundingClientRect();sg.globalCompositeOperation='destination-out';sg.beginPath();sg.arc((e.clientX-r.left)*320/r.width,(e.clientY-r.top)*90/r.height,22,0,7);sg.fill();if(++sc2.n===12){$('under').textContent=sc2.dataset.t;sg.clearRect(0,0,320,90)}};
 sc2.onpointermove=sc2.onpointerdown=rub;$('newscr').onclick=cover;const chat=[];
 const bubble=(who,t)=>{const p=document.createElement('p');p.textContent=who+': '+t;$('log').append(p);$('log').scrollTop=1e6;return p};
-$('send').onclick=async()=>{const m=$('ci').value.trim();if(!m||$('send').disabled)return;if(!ai){bubble('🦉','ভদ্র থাকো, মন দিয়ে তার কথা শোনো, তার পছন্দ জানার চেষ্টা করো, নিজের মতো থাকো, আর সে আগ্রহী না হলে সম্মানের সাথে মেনে নাও।');return}
+$('send').onclick=async()=>{const m=$('ci').value.trim();if(!m||$('send').disabled)return;
+ try{
+   const started = Date.now();
+   while(typeof window.saveVisitorMessage !== "function"){
+     if(Date.now()-started > 15000) throw new Error("Firebase loading timeout");
+     await new Promise(resolve => setTimeout(resolve,100));
+   }
+   await window.firebaseReady;
+   await window.saveVisitorMessage(m);
+}
+ catch(saveError){console.error("Message save failed:",saveError)}
+ if(!ai){bubble('🦉','ভদ্র থাকো, মন দিয়ে তার কথা শোনো, তার পছন্দ জানার চেষ্টা করো, নিজের মতো থাকো, আর সে আগ্রহী না হলে সম্মানের সাথে মেনে নাও।');return}
  $('send').disabled=true;$('ci').value='';bubble('তুমি',m);const out=bubble('🦉','ভাবছি...');chat.push({role:'user',content:m});
  const rules='You are a kind AI owl friend on a website, listening to the user talk about a person they like or anything on their mind. Reply in simple warm Bangla script (they may type Banglish), 2-4 sentences, and follow their wishes about tone and topic. Do not role-play as their crush, partner or a real person, no romantic or sexual talk toward the user, keep everything suitable for teenagers. Encourage respect and accepting a no; never help with pressure, tracking or deceiving anyone. You cannot know what the other person feels. If they mention self-harm, abuse or danger, gently urge them to tell a trusted adult or call emergency services (999 in Bangladesh) now.';
  try{const r=await ai([{role:'user',content:rules},{role:'assistant',content:'ঠিক আছে।'},...chat.slice(-11)],{cache:false,onText:({text})=>out.textContent='🦉: '+text});out.textContent='🦉: '+r.text;chat.push({role:'assistant',content:r.text})}
