@@ -220,6 +220,7 @@ nav button[aria-pressed=true]{background:var(--gold);color:#2a1500;font-weight:6
     grid-template-columns: 1fr;
   }
 }
+#heartChat [hidden] { display: none !important; }
 /* Moner Kotha Submission Form */
 #heartChat .heart-form {
   margin: 12px;
@@ -337,16 +338,15 @@ nav button[aria-pressed=true]{background:var(--gold);color:#2a1500;font-weight:6
       <textarea id="heartExtra" maxlength="2000"
         placeholder="আরও কিছু মনের কথা (ঐচ্ছিক)"></textarea>
 
-      <button id="heartFormSubmit" type="submit">💌 মনের কথা পাঠাও</button>
+      <button id="heartFormSubmit" type="submit">✨ কীভাবে Impress করবো?</button>
       <p id="heartFormStatus" role="status" aria-live="polite"></p>
-      <p class="privacy-note">তোমার লেখা ওয়েবসাইটের Admin Panel-এ জমা হবে। ব্যক্তিগত বা গোপন তথ্য শেয়ার কোরো না।</p>
     </form>
   </div>
 
-  <h4 class="tips-heading">✨ কীভাবে Impress করবে?</h4>
-  <p class="tips-intro">কাউকে ভালো লাগলে সুন্দরভাবে তার মন জয় করার কিছু সহজ উপায়।</p>
+  <h4 class="tips-heading" hidden>✨ কীভাবে Impress করবে?</h4>
+  <p class="tips-intro" hidden>কাউকে ভালো লাগলে সুন্দরভাবে তার মন জয় করার কিছু সহজ উপায়।</p>
 
-  <div class="impress-tips">
+  <div class="impress-tips" hidden>
     <article class="tip-card">
       <span>😊</span>
       <h5>১. সুন্দর ব্যবহার</h5>
@@ -922,6 +922,18 @@ heartStoryForm.addEventListener("submit", async (event) => {
 
     status.textContent = "💛 তোমার মনের কথা সফলভাবে জমা হয়েছে!";
     heartStoryForm.reset();
+
+    const heartFormBox = document.querySelector("#heartChat .heart-form");
+    const tipsHeading = document.querySelector("#heartChat .tips-heading");
+    const tipsIntro = document.querySelector("#heartChat .tips-intro");
+    const tipsCards = document.querySelector("#heartChat .impress-tips");
+
+    heartFormBox.hidden = true;
+    tipsHeading.hidden = false;
+    tipsIntro.hidden = false;
+    tipsCards.hidden = false;
+
+    tipsIntro.textContent = "💛 তোমার মনের কথা সফলভাবে জমা হয়েছে! এবার জেনে নাও কীভাবে সুন্দরভাবে Impress করবে।";
   } catch (error) {
     console.error("Heart story save failed:", error);
     status.textContent = "পাঠানো যায়নি। আবার চেষ্টা করো।";
