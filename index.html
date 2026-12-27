@@ -242,6 +242,62 @@ nav button[aria-pressed=true]{background:var(--gold);color:#2a1500;font-weight:6
     font-size: 13px;
   }
 }
+/* Moner Kotha Submission Form */
+#heartChat .heart-form {
+  margin: 12px;
+  padding: 16px;
+  border: 1px solid #ffffff24;
+  border-radius: 16px;
+  background: linear-gradient(145deg,#21183d,#15102b);
+  text-align: left;
+}
+#heartChat .heart-form h4 {
+  margin: 0 0 8px;
+  color: #f6d68b;
+  font-size: 17px;
+}
+#heartChat .heart-form p {
+  color: #c5bfdc;
+  font-size: 12px;
+  line-height: 1.7;
+}
+#heartChat .heart-form input,
+#heartChat .heart-form textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid #ffffff30;
+  border-radius: 10px;
+  background: #0d0a20;
+  color: white;
+  font: inherit;
+  font-size: 13px;
+}
+#heartChat .heart-form textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+#heartChat .heart-form button {
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(120deg,#477bff,#914be9);
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+#heartChat .heart-form button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+#heartChat #heartFormStatus {
+  min-height: 20px;
+  margin-bottom: 0;
+  color: #8fffc4;
+}
 </style>
 </head>
 <body>
@@ -289,6 +345,30 @@ nav button[aria-pressed=true]{background:var(--gold);color:#2a1500;font-weight:6
     যাকে বা যে বিষয় নিয়ে ভাবছ, মন খুলে লেখো। আমি বন্ধুর মতো শুনব।
   </div>
 
+  <div class="heart-form">
+  <h4>💌 তোমার ভালো লাগার গল্প</h4>
+  <p>যাকে পছন্দ করো, তার নাম এবং কীভাবে তোমার ভালো লাগা শুরু হয়েছিল—মন খুলে লেখো।</p>
+
+  <form id="heartStoryForm">
+    <input id="heartYourName" maxlength="60"
+      placeholder="তোমার নাম (ঐচ্ছিক)">
+
+    <input id="heartPersonName" maxlength="100"
+      placeholder="যাকে পছন্দ করো তার নাম *" required>
+
+    <textarea id="heartWhenHow" maxlength="1500"
+      placeholder="কখন ও কীভাবে তাকে পছন্দ হলো? *" required></textarea>
+
+    <textarea id="heartWhy" maxlength="1500"
+      placeholder="কী কারণে তাকে পছন্দ করো? *" required></textarea>
+
+    <textarea id="heartExtra" maxlength="2000"
+      placeholder="আরও কিছু মনের কথা (ঐচ্ছিক)"></textarea>
+
+    <button id="heartFormSubmit" type="submit">💌 মনের কথা পাঠাও</button>
+    <p id="heartFormStatus" role="status" aria-live="polite"></p>
+  </form>
+</div>
   <div id="log" role="log" aria-live="polite" aria-label="Chat messages">
     <div class="chat-welcome">
       <span>🦉</span>
@@ -798,7 +878,58 @@ const visitorConversationId = (() => {
 })();
 function cover(){sc2.style.background='center/contain';sc2.dataset.t=pool[Math.floor(Math.random()*pool.length)];sg.globalCompositeOperation='source-over';sg.fillStyle='#b9b4cc';sg.fillRect(0,0,320,90);sg.fillStyle='#2a1500';sg.font='20px sans-serif';sg.textAlign='center';sg.fillText('আঙুল দিয়ে ঘষো ✨',160,52);let under=$('under');if(!under){under=document.createElement('p');under.id='under';sc2.after(under)}under.textContent='';sc2.n=0}
 const rub=e=>{const r=sc2.getBoundingClientRect();sg.globalCompositeOperation='destination-out';sg.beginPath();sg.arc((e.clientX-r.left)*320/r.width,(e.clientY-r.top)*90/r.height,22,0,7);sg.fill();if(++sc2.n===12){$('under').textContent=sc2.dataset.t;sg.clearRect(0,0,320,90)}};
-sc2.onpointermove=sc2.onpointerdown=rub;$('newscr').onclick=cover;const chat=[];
+sc2.onpointermove=sc2.onpointerdown=rub;$('newscr').onclick=cover;const heartStoryForm = document.getElementById("heartStoryForm");
+heartStoryForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const person = document.getElementById("heartPersonName").value.trim();
+  const whenHow = document.getElementById("heartWhenHow").value.trim();
+  const why = document.getElementById("heartWhy").value.trim();
+  const yourName = document.getElementById("heartYourName").value.trim();
+  const extra = document.getElementById("heartExtra").value.trim();
+  const submitButton = document.getElementById("heartFormSubmit");
+  const status = document.getElementById("heartFormStatus");
+
+  if (!person || !whenHow || !why) {
+    status.textContent = "দয়া করে প্রয়োজনীয় ঘরগুলো পূরণ করো।";
+    return;
+  }
+
+  const message = [
+    "💌 নতুন মনের কথা",
+    "নিজের নাম: " + (yourName || "জানানো হয়নি"),
+    "পছন্দের মানুষের নাম: " + person,
+    "কখন ও কীভাবে পছন্দ হয়েছে: " + whenHow,
+    "কেন পছন্দ করে: " + why,
+    "অতিরিক্ত কথা: " + (extra || "নেই")
+  ].join("\n");
+
+  submitButton.disabled = true;
+  status.textContent = "পাঠানো হচ্ছে...";
+
+  try {
+    await window.firebaseReady;
+    if (typeof window.saveVisitorMessage !== "function") {
+      throw new Error("Firebase এখনো প্রস্তুত নয়।");
+    }
+
+    await window.saveVisitorMessage(
+      message,
+      "visitor",
+      visitorConversationId
+    );
+
+    status.textContent = "💛 তোমার মনের কথা সফলভাবে জমা হয়েছে!";
+    heartStoryForm.reset();
+  } catch (error) {
+    console.error("Heart story save failed:", error);
+    status.textContent = "পাঠানো যায়নি। আবার চেষ্টা করো।";
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+
+const chat=[];
 const bubble=(who,t)=>{
   const isUser = who === 'তুমি';
   const row = document.createElement('div');
