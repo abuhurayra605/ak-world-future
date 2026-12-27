@@ -68,6 +68,180 @@ nav button[aria-pressed=true]{background:var(--gold);color:#2a1500;font-weight:6
 #welcome b{font:700 34px 'Cinzel Decorative',serif;color:var(--gold);padding:16px;animation:rise 1.6s ease-out}
 @keyframes rise{from{opacity:0;transform:scale(.3) rotateX(80deg);letter-spacing:14px}}
 @keyframes gone{to{opacity:0;visibility:hidden}}
+
+/* Messenger-style Heart Chat */
+#heartChat {
+  padding: 0 !important;
+  overflow: hidden;
+  text-align: left;
+  transform: none !important;
+}
+#heartChat .chat-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  background: linear-gradient(120deg,#19113c,#20295c);
+  border-bottom: 1px solid #ffffff20;
+}
+#heartChat .chat-avatar {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #51418b;
+  font-size: 25px;
+}
+#heartChat .chat-heading-info h3 {
+  margin: 0 0 4px;
+}
+#heartChat .chat-heading-info span {
+  font-size: 12px;
+  color: #b8c4d8;
+}
+#heartChat .chat-online-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #42e89a;
+  margin-right: 4px;
+}
+#heartChat .chat-intro {
+  padding: 12px 15px;
+  color: #c5bfdc;
+  font-size: 13px;
+}
+#heartChat #log {
+  height: 360px;
+  max-height: 55vh;
+  min-height: 220px;
+  overflow-y: auto;
+  padding: 15px;
+  background: #090719;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  scroll-behavior: smooth;
+}
+#heartChat .chat-row {
+  width: 100%;
+  display: flex;
+}
+#heartChat .chat-row.user {
+  justify-content: flex-end;
+}
+#heartChat .chat-row.owl {
+  justify-content: flex-start;
+}
+#heartChat .chat-bubble {
+  max-width: 84%;
+  padding: 11px 14px;
+  border-radius: 17px;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  box-shadow: 0 5px 18px #0003;
+}
+#heartChat .chat-row.user .chat-bubble {
+  background: linear-gradient(135deg,#176eaa,#3154c9);
+  border-bottom-right-radius: 5px;
+}
+#heartChat .chat-row.owl .chat-bubble {
+  background: linear-gradient(135deg,#30204d,#45306a);
+  border-bottom-left-radius: 5px;
+}
+#heartChat .chat-name {
+  display: block;
+  font-size: 11px;
+  font-weight: bold;
+  color: #f6d68b;
+  margin-bottom: 4px;
+}
+#heartChat .chat-welcome {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  max-width: 90%;
+  background: #292044;
+  padding: 12px;
+  border-radius: 15px;
+  font-size: 13px;
+}
+#heartChat .chat-welcome span {
+  font-size: 22px;
+}
+#heartChat .chat-welcome p {
+  margin: 0;
+  line-height: 1.7;
+}
+#heartChat .chat-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  padding: 13px;
+  background: #15102b;
+  border-top: 1px solid #ffffff20;
+}
+#heartChat #ci {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  max-height: 120px;
+  padding: 12px 14px;
+  border: 1px solid #ffffff30;
+  border-radius: 18px;
+  outline: none;
+  background: #0b081b;
+  color: white;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+}
+#heartChat #ci:focus {
+  border-color: #6c83ff;
+  box-shadow: 0 0 0 2px #526dff25;
+}
+#heartChat .chat-send {
+  width: 45px;
+  height: 45px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg,#427bff,#8549ed);
+  color: white;
+  font-size: 23px;
+  cursor: pointer;
+  transition: transform .2s,opacity .2s;
+}
+#heartChat .chat-send:hover {
+  transform: scale(1.08);
+}
+#heartChat .chat-send:disabled {
+  opacity: .45;
+  cursor: wait;
+}
+#heartChat .chat-footer {
+  padding: 0 14px 12px;
+  background: #15102b;
+  color: #aaa2c3;
+  font-size: 10px;
+  text-align: center;
+}
+@media(max-width:600px) {
+  #heartChat #log {
+    height: 340px;
+    max-height: 52vh;
+    padding: 12px;
+  }
+  #heartChat .chat-bubble {
+    max-width: 90%;
+    font-size: 13px;
+  }
+}
 </style>
 </head>
 <body>
@@ -102,7 +276,37 @@ nav button[aria-pressed=true]{background:var(--gold);color:#2a1500;font-weight:6
 <section class="box" data-t="g"><h3>ভবিষ্যতে তুমি কী হবে?</h3><p id="qq"></p><div class="pick" id="qa"></div></section>
 <section class="box" data-t="g"><h3>ঘষে ভাগ্য দেখো</h3><canvas id="scr" width="320" height="90" style="position:static"></canvas><button class="b" id="newscr">নতুন কার্ড</button></section>
 <section class="box" data-t="h"><span id="owl" aria-hidden="true">🦉</span><p id="daily"></p><button class="b" id="speak">🦉 পেঁচার লেখা দেখো</button><p id="vout" role="status"></p></section>
-<section class="box" data-t="c"><h3>💛 মনের কথা</h3><p>যাকে বা যে বিষয় নিয়ে ভাবছ, মন খুলে লেখো। আমি AI, বন্ধুর মতো শুনব।</p><p><b>তোমার পছন্দের মানুষকে কি ইমপ্রেস করতে চাও? তাহলে তার নাম আর তাকে তোমার কেমন লাগে বলো।</b></p><div id="log" role="log" style="max-height:300px;overflow:auto;text-align:left"></div><textarea id="ci" rows="7" maxlength="2000" placeholder="তোমার পছন্দের মানুষের কথা, মনের সব কথা এখানে লেখো..." aria-label="তোমার মনের কথা" style="width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #ffffff40;background:#0d0724;color:var(--ink)"></textarea><button class="b" id="send">কীভাবে ইমপ্রেস করব?</button></section>
+<section class="box" data-t="c" id="heartChat">
+  <div class="chat-heading">
+    <div class="chat-avatar">🦉</div>
+    <div class="chat-heading-info">
+      <h3>💛 মনের কথা</h3>
+      <span><i class="chat-online-dot"></i> AI Owl · Online</span>
+    </div>
+  </div>
+
+  <div class="chat-intro">
+    যাকে বা যে বিষয় নিয়ে ভাবছ, মন খুলে লেখো। আমি বন্ধুর মতো শুনব।
+  </div>
+
+  <div id="log" role="log" aria-live="polite" aria-label="Chat messages">
+    <div class="chat-welcome">
+      <span>🦉</span>
+      <p>হ্যালো বন্ধু! 💛 তোমার মনের কথা আমাকে বলতে পারো। আমি মন দিয়ে শুনছি।</p>
+    </div>
+  </div>
+
+  <div class="chat-composer">
+    <textarea id="ci" rows="2" maxlength="2000"
+      placeholder="তোমার মনের কথা লেখো..."
+      aria-label="তোমার মনের কথা"></textarea>
+    <button class="chat-send" id="send" aria-label="মেসেজ পাঠাও">
+      <span>➤</span>
+    </button>
+  </div>
+
+  <div class="chat-footer">Enter = Send · Shift + Enter = New line</div>
+</section>
 
 </main>
 <script type="module">
@@ -595,7 +799,27 @@ const visitorConversationId = (() => {
 function cover(){sc2.style.background='center/contain';sc2.dataset.t=pool[Math.floor(Math.random()*pool.length)];sg.globalCompositeOperation='source-over';sg.fillStyle='#b9b4cc';sg.fillRect(0,0,320,90);sg.fillStyle='#2a1500';sg.font='20px sans-serif';sg.textAlign='center';sg.fillText('আঙুল দিয়ে ঘষো ✨',160,52);let under=$('under');if(!under){under=document.createElement('p');under.id='under';sc2.after(under)}under.textContent='';sc2.n=0}
 const rub=e=>{const r=sc2.getBoundingClientRect();sg.globalCompositeOperation='destination-out';sg.beginPath();sg.arc((e.clientX-r.left)*320/r.width,(e.clientY-r.top)*90/r.height,22,0,7);sg.fill();if(++sc2.n===12){$('under').textContent=sc2.dataset.t;sg.clearRect(0,0,320,90)}};
 sc2.onpointermove=sc2.onpointerdown=rub;$('newscr').onclick=cover;const chat=[];
-const bubble=(who,t)=>{const p=document.createElement('p');p.textContent=who+': '+t;$('log').append(p);$('log').scrollTop=1e6;return p};
+const bubble=(who,t)=>{
+  const isUser = who === 'তুমি';
+  const row = document.createElement('div');
+  row.className = 'chat-row ' + (isUser ? 'user' : 'owl');
+
+  const card = document.createElement('div');
+  card.className = 'chat-bubble';
+
+  const name = document.createElement('span');
+  name.className = 'chat-name';
+  name.textContent = isUser ? 'তুমি' : '🦉 AI Owl';
+
+  const body = document.createElement('div');
+  body.textContent = t;
+
+  card.append(name,body);
+  row.append(card);
+  $('log').append(row);
+  $('log').scrollTop = $('log').scrollHeight;
+  return body;
+};
 $('send').onclick=async()=>{
   const m=$('ci').value.trim();
   if(!m||$('send').disabled)return;
@@ -660,6 +884,14 @@ $('send').onclick=async()=>{
 
   $('send').disabled=false;
 };
+
+$('ci').addEventListener('keydown',event=>{
+  if(event.key==='Enter' && !event.shiftKey && !event.isComposing){
+    event.preventDefault();
+    $('send').click();
+  }
+});
+
 cover();show('h');
 </script>
 </body>
