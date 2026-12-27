@@ -108,8 +108,7 @@ nav button[aria-pressed=true]{background:var(--gold);color:#2a1500;font-weight:6
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-  getFirestore, collection, addDoc, getDocs,
-  query, orderBy, limit, serverTimestamp
+  getFirestore, collection, addDoc, getDocs, deleteDoc, where, query, orderBy, limit, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
@@ -132,16 +131,26 @@ const ADMIN = "abuhurayraadnan605@gmail.com";
 
 window.firebaseReady = Promise.resolve(true);
 
-window.saveVisitorMessage = async (message) => {
+window.saveVisitorMessage = async (message, role, conversationId) => {
   if (typeof message !== "string" || !message.trim()) {
     throw new Error("Empty message");
   }
+
+  if (!["visitor", "owl"].includes(role)) {
+    throw new Error("Invalid message role");
+  }
+
+  if (typeof conversationId !== "string" || conversationId.length < 8) {
+    throw new Error("Invalid conversation ID");
+  }
+
   await addDoc(collection(db, "visitorMessages"), {
     message: message.trim().slice(0, 2000),
+    role,
+    conversationId,
     createdAt: serverTimestamp()
   });
 };
-
 function adminPanel() {
   if (document.getElementById("ak-admin-panel")) return;
 
@@ -149,14 +158,15 @@ function adminPanel() {
   panel.id = "ak-admin-panel";
   panel.style.cssText = `
     position:fixed;inset:0;z-index:99999;background:#08051af5;
-    color:#fff;padding:20px;overflow:auto;font:16px Arial,sans-serif;
+    color:#fff;padding:12px;overflow:auto;font:15px Arial,sans-serif;
   `;
 
   panel.innerHTML = `
-    <div style="max-width:650px;margin:35px auto;background:#21144a;
-      padding:22px;border:1px solid #ffffff44;border-radius:18px">
-      <h2 style="color:#ffd27a">🔐 AK Future Admin</h2>
+    <div style="max-width:1100px;margin:20px auto;background:#17102e;
+      padding:18px;border:1px solid #ffffff33;border-radius:18px">
+      <h2 style="color:#ffd27a">🔐 AK Future Messenger Admin</h2>
       <p id="ak-admin-status">Admin Login</p>
+
       <form id="ak-admin-login">
         <input id="ak-admin-email" type="email" placeholder="Admin email"
           autocomplete="username" required
@@ -166,80 +176,263 @@ function adminPanel() {
           style="box-sizing:border-box;width:100%;padding:12px;margin:8px 0">
         <button style="padding:12px;width:100%;cursor:pointer">Login</button>
       </form>
-      <div id="ak-admin-messages"></div>
-      <button id="ak-admin-refresh" style="display:none;padding:10px;margin:8px">
-        Refresh messages
-      </button>
-      <button id="ak-admin-logout" style="display:none;padding:10px;margin:8px">
-        Logout
-      </button>
-      <button id="ak-admin-close" style="padding:10px;margin:8px">
-        Close
-      </button>
+
+      <div id="ak-inbox" style="display:none">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+          <button id="ak-admin-refresh" style="padding:10px">↻ Refresh</button>
+          <button id="ak-admin-logout" style="padding:10px">Logout</button>
+          <button id="ak-admin-close" style="padding:10px">Close</button>
+        </div>
+
+        <div id="ak-messenger" style="
+          display:grid;grid-template-columns:minmax(220px,32%) 1fr;
+          min-height:65vh;border:1px solid #ffffff33;border-radius:14px;
+          overflow:hidden">
+          <div id="ak-conversations" style="
+            background:#100b22;padding:12px;overflow:auto;
+            border-right:1px solid #ffffff22">
+            <h3>Inbox</h3>
+          </div>
+          <div id="ak-chat" style="
+            background:#0b0819;padding:14px;overflow:auto">
+            <p>Select a conversation</p>
+          </div>
+        </div>
+      </div>
     </div>`;
 
   document.body.append(panel);
 
   const status = panel.querySelector("#ak-admin-status");
   const login = panel.querySelector("#ak-admin-login");
-  const messages = panel.querySelector("#ak-admin-messages");
+  const inbox = panel.querySelector("#ak-inbox");
+  const conversations = panel.querySelector("#ak-conversations");
+  const chat = panel.querySelector("#ak-chat");
   const refresh = panel.querySelector("#ak-admin-refresh");
   const logout = panel.querySelector("#ak-admin-logout");
 
+  let allMessages = [];
+  let selectedId = null;
+
+  function button(label, action, color = "#30245b") {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.style.cssText =
+      "padding:8px 10px;margin:4px;border:0;border-radius:8px;" +
+      "background:" + color + ";color:white;cursor:pointer";
+    b.onclick = action;
+    return b;
+  }
+
+  function dateText(data) {
+    return data.createdAt?.toDate
+      ? data.createdAt.toDate().toLocaleString()
+      : "সময় পাওয়া যায়নি";
+  }
+
+  function renderChat() {
+    const selected = allMessages.filter(item =>
+      (item.data.conversationId || "legacy-" + item.id) === selectedId
+    );
+
+    chat.replaceChildren();
+
+    if (!selected.length) {
+      chat.textContent = "এই conversation-এ কোনো message নেই।";
+      return;
+    }
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Conversation";
+    chat.append(heading);
+
+    chat.append(button("Delete entire conversation", async () => {
+      if (!confirm("এই সম্পূর্ণ conversation স্থায়ীভাবে delete করতে চাও?")) return;
+
+      try {
+        let docsToDelete = [];
+
+        if (selectedId.startsWith("legacy-")) {
+          docsToDelete = selected;
+        } else {
+          const q = query(
+            collection(db, "visitorMessages"),
+            where("conversationId", "==", selectedId)
+          );
+          const result = await getDocs(q);
+          docsToDelete = result.docs.map(doc => ({
+            id: doc.id,
+            ref: doc.ref
+          }));
+        }
+
+        for (const item of docsToDelete) {
+          await deleteDoc(item.ref);
+        }
+
+        selectedId = null;
+        await loadMessages();
+        chat.textContent = "Conversation deleted.";
+      } catch (error) {
+        alert("Delete failed: " + error.message);
+      }
+    }, "#a52b45"));
+
+    selected.sort((a, b) => {
+      const ta = a.data.createdAt?.toMillis?.() || 0;
+      const tb = b.data.createdAt?.toMillis?.() || 0;
+      return ta - tb;
+    });
+
+    selected.forEach(item => {
+      const isOwl = item.data.role === "owl";
+      const wrap = document.createElement("div");
+      wrap.style.cssText =
+        "display:flex;justify-content:" +
+        (isOwl ? "flex-start" : "flex-end") +
+        ";margin:12px 0";
+
+      const bubble = document.createElement("div");
+      bubble.style.cssText =
+        "max-width:82%;padding:12px;border-radius:14px;" +
+        "background:" + (isOwl ? "#292044" : "#075c70") +
+        ";white-space:pre-wrap;overflow-wrap:anywhere";
+
+      const label = document.createElement("small");
+      label.textContent = isOwl ? "🦉 AI Owl" : "Visitor";
+      label.style.cssText = "display:block;color:#ffd27a;margin-bottom:6px";
+
+      const body = document.createElement("div");
+      body.textContent = item.data.message || "";
+
+      const date = document.createElement("small");
+      date.textContent = dateText(item.data);
+      date.style.cssText = "display:block;color:#bbb;margin-top:8px";
+
+      bubble.append(label, body, date);
+
+      bubble.append(button("Delete message", async () => {
+        if (!confirm("এই message স্থায়ীভাবে delete করতে চাও?")) return;
+        try {
+          await deleteDoc(item.ref);
+          await loadMessages();
+        } catch (error) {
+          alert("Delete failed: " + error.message);
+        }
+      }, "#7b263c"));
+
+      wrap.append(bubble);
+      chat.append(wrap);
+    });
+  }
+
+
   async function loadMessages() {
-    messages.textContent = "Loading messages...";
+    status.textContent = "Loading messages...";
+    conversations.textContent = "Loading inbox...";
+
     try {
       const q = query(
         collection(db, "visitorMessages"),
         orderBy("createdAt", "desc"),
-        limit(200)
+        limit(500)
       );
+
       const result = await getDocs(q);
-      messages.replaceChildren();
+      allMessages = result.docs.map(item => ({
+        id: item.id,
+        ref: item.ref,
+        data: item.data()
+      }));
 
-      if (result.empty) {
-        messages.textContent = "এখনো কোনো মেসেজ আসেনি।";
-        return;
-      }
+      conversations.replaceChildren();
+      const title = document.createElement("h3");
+      title.textContent = "Inbox (" + allMessages.length + ")";
+      conversations.append(title);
 
-      result.forEach((item) => {
-        const data = item.data();
-        const card = document.createElement("div");
-        card.style.cssText =
-          "background:#0d0724;padding:14px;margin:12px 0;border-radius:12px;text-align:left";
-        const date = document.createElement("small");
-        date.textContent = data.createdAt?.toDate
-          ? data.createdAt.toDate().toLocaleString()
-          : "সময় পাওয়া যায়নি";
-        const body = document.createElement("p");
-        body.style.whiteSpace = "pre-wrap";
-        body.textContent = data.message || "";
-        card.append(date, body);
-        messages.append(card);
+      const groups = new Map();
+
+      allMessages.forEach(item => {
+        const id = item.data.conversationId || "legacy-" + item.id;
+        if (!groups.has(id)) groups.set(id, []);
+        groups.get(id).push(item);
       });
-      status.textContent = "Saved visitor messages: " + result.size;
+
+      groups.forEach((items, id) => {
+        const latest = items[0];
+        const card = document.createElement("button");
+        card.style.cssText =
+          "display:block;width:100%;text-align:left;padding:12px;" +
+          "margin:8px 0;border:1px solid #ffffff22;border-radius:10px;" +
+          "background:" + (selectedId === id ? "#42316b" : "#21183c") +
+          ";color:white;cursor:pointer";
+
+        const name = document.createElement("strong");
+        name.textContent = id.startsWith("legacy-")
+          ? "Legacy message"
+          : "Visitor conversation";
+
+        const preview = document.createElement("div");
+        preview.textContent =
+          (latest.data.role === "owl" ? "🦉 " : "👤 ") +
+          (latest.data.message || "").slice(0, 75);
+
+        const count = document.createElement("small");
+        count.textContent = items.length + " messages · " + dateText(latest.data);
+
+        card.append(name, preview, count);
+        card.onclick = () => {
+          selectedId = id;
+          renderChat();
+          loadConversationHighlight();
+        };
+        conversations.append(card);
+      });
+
+      status.textContent = "Saved messages: " + result.size;
+
+      if (selectedId && groups.has(selectedId)) {
+        renderChat();
+      } else if (groups.size) {
+        selectedId = groups.keys().next().value;
+        renderChat();
+      } else {
+        selectedId = null;
+        chat.textContent = "এখনো কোনো মেসেজ আসেনি।";
+      }
     } catch (error) {
-      messages.textContent = "মেসেজ লোড হয়নি: " + error.message;
+      conversations.textContent = "মেসেজ লোড হয়নি: " + error.message;
+      status.textContent = "Loading failed";
     }
   }
 
-  login.onsubmit = async (event) => {
+  function loadConversationHighlight() {
+    conversations.querySelectorAll("button").forEach(b => {
+      b.style.outline = "none";
+    });
+  }
+
+  login.onsubmit = async event => {
     event.preventDefault();
     status.textContent = "Logging in...";
+
     try {
       const email = panel.querySelector("#ak-admin-email").value.trim();
       const password = panel.querySelector("#ak-admin-password").value;
+
       if (email.toLowerCase() !== ADMIN) {
-        throw new Error("Admin email অনুমোদিত নয়");
+        throw new Error("Admin email not authorized");
       }
+
       const credential = await signInWithEmailAndPassword(auth, email, password);
+
       if (credential.user.email?.toLowerCase() !== ADMIN) {
         await signOut(auth);
         throw new Error("Not authorized");
       }
+
       login.style.display = "none";
-      refresh.style.display = "inline-block";
-      logout.style.display = "inline-block";
+      inbox.style.display = "block";
       await loadMessages();
     } catch (error) {
       status.textContent = "Login failed: " + error.message;
@@ -247,12 +440,11 @@ function adminPanel() {
   };
 
   refresh.onclick = loadMessages;
+
   logout.onclick = async () => {
     await signOut(auth);
     login.style.display = "block";
-    refresh.style.display = "none";
-    logout.style.display = "none";
-    messages.replaceChildren();
+    inbox.style.display = "none";
     status.textContent = "Logged out";
   };
 
@@ -263,18 +455,17 @@ function adminPanel() {
     }
   };
 
-  onAuthStateChanged(auth, async (user) => {
+  onAuthStateChanged(auth, async user => {
     if (user?.email?.toLowerCase() === ADMIN) {
       login.style.display = "none";
-      refresh.style.display = "inline-block";
-      logout.style.display = "inline-block";
+      inbox.style.display = "block";
       await loadMessages();
     } else {
       login.style.display = "block";
+      inbox.style.display = "none";
     }
   });
 }
-
 function checkAdminRoute() {
   if (location.hash === "#admin") adminPanel();
 }
@@ -390,28 +581,85 @@ $('speak').onclick=()=>{
   $('vout').setAttribute('aria-live','polite');
 };
 let lt=0;if(!still)addEventListener('pointermove',e=>{const n=Date.now();if(n-lt<70)return;lt=n;const s=document.createElement('span');s.className='trail';s.textContent='✦';s.style.left=e.clientX+'px';s.style.top=e.clientY+'px';document.body.append(s);setTimeout(()=>s.remove(),600)},{passive:true});
-const sc2=$('scr'),sg=sc2.getContext('2d');
+const sc2=scr,sg=sc2.getContext('2d');
+const visitorConversationId = (() => {
+  let id = localStorage.getItem("akVisitorConversationId");
+  if (!id) {
+    id = (crypto.randomUUID
+      ? crypto.randomUUID()
+      : "ak-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+    localStorage.setItem("akVisitorConversationId", id);
+  }
+  return id;
+})();
 function cover(){sc2.style.background='center/contain';sc2.dataset.t=pool[Math.floor(Math.random()*pool.length)];sg.globalCompositeOperation='source-over';sg.fillStyle='#b9b4cc';sg.fillRect(0,0,320,90);sg.fillStyle='#2a1500';sg.font='20px sans-serif';sg.textAlign='center';sg.fillText('আঙুল দিয়ে ঘষো ✨',160,52);let under=$('under');if(!under){under=document.createElement('p');under.id='under';sc2.after(under)}under.textContent='';sc2.n=0}
 const rub=e=>{const r=sc2.getBoundingClientRect();sg.globalCompositeOperation='destination-out';sg.beginPath();sg.arc((e.clientX-r.left)*320/r.width,(e.clientY-r.top)*90/r.height,22,0,7);sg.fill();if(++sc2.n===12){$('under').textContent=sc2.dataset.t;sg.clearRect(0,0,320,90)}};
 sc2.onpointermove=sc2.onpointerdown=rub;$('newscr').onclick=cover;const chat=[];
 const bubble=(who,t)=>{const p=document.createElement('p');p.textContent=who+': '+t;$('log').append(p);$('log').scrollTop=1e6;return p};
-$('send').onclick=async()=>{const m=$('ci').value.trim();if(!m||$('send').disabled)return;
- try{
-   const started = Date.now();
-   while(typeof window.saveVisitorMessage !== "function"){
-     if(Date.now()-started > 15000) throw new Error("Firebase loading timeout");
-     await new Promise(resolve => setTimeout(resolve,100));
-   }
-   await window.firebaseReady;
-   await window.saveVisitorMessage(m);
-}
- catch(saveError){console.error("Message save failed:",saveError)}
- if(!ai){bubble('🦉','ভদ্র থাকো, মন দিয়ে তার কথা শোনো, তার পছন্দ জানার চেষ্টা করো, নিজের মতো থাকো, আর সে আগ্রহী না হলে সম্মানের সাথে মেনে নাও।');return}
- $('send').disabled=true;$('ci').value='';bubble('তুমি',m);const out=bubble('🦉','ভাবছি...');chat.push({role:'user',content:m});
- const rules='You are a kind AI owl friend on a website, listening to the user talk about a person they like or anything on their mind. Reply in simple warm Bangla script (they may type Banglish), 2-4 sentences, and follow their wishes about tone and topic. Do not role-play as their crush, partner or a real person, no romantic or sexual talk toward the user, keep everything suitable for teenagers. Encourage respect and accepting a no; never help with pressure, tracking or deceiving anyone. You cannot know what the other person feels. If they mention self-harm, abuse or danger, gently urge them to tell a trusted adult or call emergency services (999 in Bangladesh) now.';
- try{const r=await ai([{role:'user',content:rules},{role:'assistant',content:'ঠিক আছে।'},...chat.slice(-11)],{cache:false,onText:({text})=>out.textContent='🦉: '+text});out.textContent='🦉: '+r.text;chat.push({role:'assistant',content:r.text})}
- catch(e){out.textContent='🦉: এখন উত্তর দিতে পারছি না। একটু পরে আবার লেখো।';chat.pop()}
- $('send').disabled=false};
+$('send').onclick=async()=>{
+  const m=$('ci').value.trim();
+  if(!m||$('send').disabled)return;
+
+  $('send').disabled=true;
+  $('ci').value='';
+  bubble('তুমি',m);
+  const out=bubble('🦉','ভাবছি...');
+  chat.push({role:'user',content:m});
+
+  try {
+    const started=Date.now();
+    while(typeof window.saveVisitorMessage!=="function"){
+      if(Date.now()-started>15000) throw new Error("Firebase loading timeout");
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    await window.firebaseReady;
+    await window.saveVisitorMessage(m,'visitor',visitorConversationId);
+  } catch(saveError) {
+    console.error("Visitor message save failed:",saveError);
+  }
+
+  if(!ai){
+    const fallback='ভদ্র থাকো, মন দিয়ে তার কথা শোনো, তার পছন্দ জানার চেষ্টা করো, নিজের মতো থাকো, আর সে আগ্রহী না হলে সম্মানের সাথে মেনে নাও।';
+    out.textContent='🦉: '+fallback;
+    try {
+      await window.saveVisitorMessage(fallback,'owl',visitorConversationId);
+    } catch(error) {
+      console.error("Owl message save failed:",error);
+    }
+    $('send').disabled=false;
+    return;
+  }
+
+  const rules='You are a kind AI owl friend on a website, listening to the user talk about a person they like or anything on their mind. Reply in simple warm Bangla script (they may type Banglish), 2-4 sentences, and follow their wishes about tone and topic. Do not role-play as their crush, partner or a real person, no romantic or sexual talk toward the user, keep everything suitable for teenagers. Encourage respect and accepting a no; never help with pressure, tracking or deceiving anyone. You cannot know what the other person feels. If they mention self-harm, abuse or danger, gently urge them to tell a trusted adult or call emergency services (999 in Bangladesh) now.';
+
+  try {
+    const r=await ai(
+      [{role:'user',content:rules},{role:'assistant',content:'ঠিক আছে।'},...chat.slice(-11)],
+      {cache:false,onText:({text})=>out.textContent='🦉: '+text}
+    );
+
+    out.textContent='🦉: '+r.text;
+    chat.push({role:'assistant',content:r.text});
+
+    try {
+      await window.saveVisitorMessage(r.text,'owl',visitorConversationId);
+    } catch(saveError) {
+      console.error("Owl message save failed:",saveError);
+    }
+  } catch(e) {
+    const fallback='এখন উত্তর দিতে পারছি না। একটু পরে আবার লেখো।';
+    out.textContent='🦉: '+fallback;
+    chat.pop();
+
+    try {
+      await window.saveVisitorMessage(fallback,'owl',visitorConversationId);
+    } catch(saveError) {
+      console.error("Owl fallback save failed:",saveError);
+    }
+  }
+
+  $('send').disabled=false;
+};
 cover();show('h');
 </script>
 </body>
