@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AK-World Future</title>
+<meta name="claude:search" content="A Bangla fortune-telling toy made for fun. Enter a name, pick a topic and tap the glowing crystal orb to see a playful prediction with a lucky number and colour, over a moving 3D starfield.">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#120a2e;--panel:#21144acc;--gold:#ffd27a;--pink:#ff6fb5;--cyan:#63e6ff;--ink:#f3eeff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 'Hind Siliguri',sans-serif;text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+main{position:relative;z-index:1;max-width:520px;margin:auto;padding:28px 18px 48px}
+h1{font:700 clamp(28px,8vw,44px)/1.2 'Cinzel Decorative',serif;color:var(--gold);margin:0;text-shadow:0 0 24px #ffd27a88}
+.stage{perspective:700px;margin:26px 0;height:250px;display:grid;place-items:center;position:relative}
+.orb{width:180px;height:180px;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 32% 28%,#fff,var(--cyan) 14%,#6a3df0 48%,#1c0b52 78%);box-shadow:0 0 50px #7b4dff,inset -18px -18px 40px #0008;animation:float 4s ease-in-out infinite;font-size:54px}
+.ring{position:absolute;width:260px;height:260px;border:2px solid var(--gold);border-radius:50%;pointer-events:none;animation:spin 8s linear infinite}
+.ring+.ring{border-color:var(--pink);animation-duration:5s;animation-direction:reverse}
+.busy .orb{animation:shake .25s infinite;box-shadow:0 0 110px var(--pink)}
+.busy .ring{animation-duration:.8s}
+@keyframes float{50%{transform:translateY(-14px)}}
+@keyframes spin{from{transform:rotateX(72deg) rotateY(14deg) rotate(0)}to{transform:rotateX(72deg) rotateY(14deg) rotate(360deg)}}
+@keyframes shake{25%{transform:translate(4px,-3px) scale(1.07)}75%{transform:translate(-4px,3px)}}
+.box{background:var(--panel);border:1px solid #ffffff2b;border-radius:22px;padding:18px;margin-top:16px}
+input,button.b{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid #ffffff40;background:#0d0724;color:var(--ink)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.tabs button{font:inherit;font-size:15px;padding:8px 2px;border-radius:10px;border:1px solid #ffffff30;background:none;color:var(--ink)}
+.tabs button[aria-pressed=true]{background:var(--gold);color:#2a1500}
+button.b{background:linear-gradient(90deg,var(--pink),#8a5bff);border:0;font-weight:600;cursor:pointer}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+#result{display:none;transform-style:preserve-3d}
+#result.show{display:block;animation:flip .9s ease-out}
+@keyframes flip{from{opacity:0;transform:perspective(800px) rotateY(90deg) scale(.7)}}
+#text{font-size:21px;color:var(--gold);min-height:68px}
+.meter{height:10px;background:#0006;border-radius:9px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--pink));transition:width 1.4s}
+ul{list-style:none;padding:0;margin:0;text-align:left;font-size:15px}
+small{display:block;opacity:.75;margin-top:18px}
+h1{background:linear-gradient(90deg,var(--gold),var(--pink),var(--cyan),var(--gold));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:-300% 0}}
+body{background:radial-gradient(ellipse at 50% 0,#3b1b7a,var(--bg) 60%) fixed var(--bg)}
+.box{box-shadow:0 14px 40px #0007,inset 0 1px 0 #ffffff33;transition:transform .2s}
+.spark{position:fixed;left:50%;top:45%;z-index:5;pointer-events:none;font-size:22px;animation:burst 1.3s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--x),var(--y)) rotate(360deg) scale(1.8);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{height:130px;border:0;background:none;padding:0;perspective:600px;color:var(--ink);font:inherit;cursor:pointer}
+.card span{position:relative;display:block;height:100%;transform-style:preserve-3d;transition:transform .8s}
+.card i,.card b{position:absolute;inset:0;display:grid;place-items:center;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid var(--gold);font-style:normal;padding:4px}
+.card i{font-size:36px;background:linear-gradient(145deg,#6a3df0,#1c0b52)}
+.card b{transform:rotateY(180deg);background:var(--gold);color:#2a1500;font-size:14px;line-height:1.4}
+.card.on span{transform:rotateY(180deg)}
+#wheel{width:200px;height:200px;margin:8px auto;border-radius:50%;border:5px solid var(--gold);background:conic-gradient(#ff6fb5 0 60deg,#6a3df0 0 120deg,#1fa7c4 0 180deg,#e0912b 0 240deg,#3fae6a 0 300deg,#d9485f 0);transition:transform 3s cubic-bezier(.15,.7,.2,1)}
+.box input,.box .b{margin-top:8px}
+.off{display:none!important}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:4;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 0;margin-top:12px}
+nav button,.pick button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid #ffffff40;border-radius:12px;padding:8px 2px;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--gold);color:#2a1500;font-weight:600}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#egg{font-size:90px;background:none;border:0;cursor:pointer;animation:float 3s ease-in-out infinite}
+.trail{position:fixed;z-index:6;pointer-events:none;color:var(--gold);animation:trail .6s forwards}
+@keyframes trail{to{transform:translateY(24px) scale(.2);opacity:0}}
+#owl{font-size:54px;display:inline-block;animation:blink 4s infinite}
+@keyframes blink{92%{transform:none}95%{transform:scaleY(.7)}}
+#scr{display:block;width:100%;height:90px;border-radius:12px;touch-action:none}
+#welcome{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:var(--bg);pointer-events:none;animation:gone .6s 2.2s forwards}
+#welcome b{font:700 34px 'Cinzel Decorative',serif;color:var(--gold);padding:16px;animation:rise 1.6s ease-out}
+@keyframes rise{from{opacity:0;transform:scale(.3) rotateX(80deg);letter-spacing:14px}}
+@keyframes gone{to{opacity:0;visibility:hidden}}
+#snd{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:8;width:54px;height:54px;border-radius:50%;border:2px solid var(--gold);background:#21144a;font-size:26px;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="welcome" aria-hidden="true"><b>✨ AK-World Future ✨</b></div>
+<main>
+<h1>AK-World Future</h1>
+<p>তোমার নাম আর বিষয় লেখো, তারপর জাদুর গোলকে ছোঁও</p>
+<div class="stage" id="stage"><div class="ring"></div><div class="ring"></div><button class="orb" id="orb" aria-label="ভবিষ্যৎ দেখো">🔮</button></div>
+<div class="box">
+<input id="name" placeholder="তোমার নাম" maxlength="30" aria-label="তোমার নাম">
+<input id="q" placeholder="কোন বিষয়ে ভবিষ্যৎ জানতে চাও?" maxlength="60" aria-label="কোন বিষয়ে জানতে চাও" style="margin-bottom:10px">
+<div class="tabs" id="tabs" style="display:none"></div>
+<button class="b" id="go">ভবিষ্যৎ দেখো</button>
+<div id="msg" role="status"></div>
+</div>
+<section class="box" id="result">
+<h2 id="who"></h2>
+<p id="text"></p>
+<div>আজকের ভাগ্য মিটার: <b id="pct"></b></div>
+<div class="meter"><i id="bar"></i></div>
+<p>লাকি নম্বর: <b id="num"></b> &nbsp; লাকি রং: <b id="col"></b></p>
+<button class="b" id="copy">ফলাফল কপি করো</button>
+</section>
+<section class="box"><h3>আগের ভবিষ্যৎগুলো</h3><ul id="hist"></ul></section>
+<section class="box"><h3>ভাগ্যের কার্ড</h3><p>যেকোনো একটা কার্ড বেছে নাও</p><div class="cards" id="cards"></div><button class="b" id="shuffle">কার্ড আবার মেশাও</button></section>
+<section class="box"><h3>ভাগ্যের চাকা</h3><div>▼</div><div id="wheel"></div><p id="wout" role="status">ঘোরালে আজকের বিষয় ঠিক হবে</p><button class="b" id="spin">চাকা ঘোরাও</button></section>
+<section class="box"><h3>বন্ধুত্ব মিটার</h3><input id="f1" placeholder="প্রথম নাম" aria-label="প্রথম নাম"><input id="f2" placeholder="দ্বিতীয় নাম" aria-label="দ্বিতীয় নাম"><button class="b" id="fgo">স্কোর দেখো</button><p id="fout" role="status"></p></section>
+<section class="box" id="aibox" hidden><h3>AI জ্যোতিষীকে জিজ্ঞেস করো</h3><input id="aq" placeholder="যেমন: amar biye kemon hobe?" maxlength="150" aria-label="তোমার প্রশ্ন"><button class="b" id="ask">উত্তর দাও</button><p id="aout" role="status"></p></section>
+<section class="box" data-t="r"><h3>আজকের রাশিফল</h3><div class="pick" id="zod"></div><p id="zout" role="status">তোমার রাশি বেছে নাও</p></section>
+<section class="box" data-t="g"><h3>ভাগ্যের ডিম</h3><button id="egg" aria-label="ডিম ভাঙো">🥚</button><p id="eout" role="status">তিনবার ট্যাপ করো</p></section>
+<section class="box" data-t="g"><h3>ভবিষ্যতে তুমি কী হবে?</h3><p id="qq"></p><div class="pick" id="qa"></div></section>
+<section class="box" data-t="g"><h3>ঘষে ভাগ্য দেখো</h3><canvas id="scr" width="320" height="90" style="position:static"></canvas><button class="b" id="newscr">নতুন কার্ড</button></section>
+<section class="box" data-t="h"><span id="owl" aria-hidden="true">🦉</span><p id="daily"></p><button class="b" id="speak">জ্যোতিষীর মুখে শোনো</button><p id="vout" role="status"></p></section>
+<section class="box" data-t="c"><h3>💛 মনের কথা</h3><p>যাকে বা যে বিষয় নিয়ে ভাবছ, মন খুলে লেখো। আমি AI, বন্ধুর মতো শুনব।</p><p><b>তোমার পছন্দের মানুষকে কি ইমপ্রেস করতে চাও? তাহলে তার নাম আর তাকে তোমার কেমন লাগে বলো।</b></p><div id="log" role="log" style="max-height:300px;overflow:auto;text-align:left"></div><textarea id="ci" rows="7" maxlength="2000" placeholder="তোমার পছন্দের মানুষের কথা, মনের সব কথা এখানে লেখো..." aria-label="তোমার মনের কথা" style="width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #ffffff40;background:#0d0724;color:var(--ink)"></textarea><button class="b" id="send">কীভাবে ইমপ্রেস করব?</button></section>
+
+</main>
+<button id="snd" aria-label="শব্দ চালু বা বন্ধ" aria-pressed="true">🔊</button>
+<script>
+const $=id=>document.getElementById(id);
+const data={
+'পড়াশোনা':['মন দিয়ে পড়লে সামনে দারুণ ফল অপেক্ষা করছে 📚','যে অধ্যায়টা কঠিন লাগছে, সেটাই তোমার শক্তি হবে ✨','শিগগিরই শিক্ষকের প্রশংসা পেতে পারো 🌟'],
+'টাকা':['ছোট সঞ্চয় একদিন বড় কাজে লাগবে 💰','পুরোনো প্যান্টের পকেটে টাকা খুঁজে পেতে পারো 👖','তোমার কোনো একটা দক্ষতা থেকে আয়ের পথ খুলবে 🚀'],
+'বন্ধু':['পুরোনো এক বন্ধু হঠাৎ খোঁজ নেবে 🤝','আজ কেউ তোমার কথায় খুব হাসবে 😄','বন্ধুরা তোমাকে বিরিয়ানি খাওয়াতে পারে 🍛'],
+'মজা':['আজ তোমার ফোনের চার্জ আবার ফুরাবে 🔋','ঘুম তোমাকে খুব ভালোবাসে, ছাড়তে চাইবে না 😴','ফ্রিজ খুলে কিছু না পেয়েও আবার খুলবে 🧊']};
+data['পড়াশোনা'].push('নতুন কিছু শেখার জন্য আজ দারুণ দিন 💡','তোমার পরিশ্রম সবার চোখে পড়বে 🏆','একটা কঠিন অঙ্ক আজ হঠাৎ মিলে যাবে ➗','বই খুললেই ঘুম পাবে, তবু তুমি জিতবে 😄','তোমার স্বপ্নের দিকে এক ধাপ এগোবে 🎓');
+data['টাকা'].push('অপ্রয়োজনীয় খরচ কমালে চমক পাবে 🪙','একটা ভালো সুযোগ তোমার দরজায় কড়া নাড়বে 🚪','কেউ হয়তো তোমাকে উপহার দেবে 🎁','মানিব্যাগ বলছে, একটু ধীরে খরচ করো 👛','ধৈর্য ধরলে পরিশ্রমের দাম পাবে 💎');
+data['বন্ধু'].push('নতুন একজন ভালো বন্ধু পেতে পারো 🌈','একটা সুন্দর আড্ডা অপেক্ষা করছে ☕','কেউ তোমাকে মনে মনে ধন্যবাদ দিচ্ছে 💛','গ্রুপ ছবিতে তোমার চোখ বন্ধ থাকবে 📸','ঝগড়া থাকলে আজ মিটে যেতে পারে 🕊️');
+data['মজা'].push('চশমা পরেই চশমা খুঁজবে 👓','আজ এমন হাসবে যে পেট ব্যথা হবে 🤣','মশা তোমাকেই ভিআইপি বানাবে 🦟','শেষ বিস্কুটটা তুমিই পাবে 🍪','অ্যালার্ম বন্ধ করে আরও পাঁচ মিনিট ঘুমাবে ⏰');
+const seen={};
+function burst(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(let i=0;i<36;i++){const s=document.createElement('span');s.className='spark';s.textContent=['✨','⭐','💫','🌟','🎉'][i%5];s.style.setProperty('--x',(Math.random()*440-220)+'px');s.style.setProperty('--y',(Math.random()*600-300)+'px');document.body.append(s);setTimeout(()=>s.remove(),1400)}}
+document.querySelectorAll('.box').forEach(b=>{b.onpointermove=e=>{const r=b.getBoundingClientRect();b.style.transform='perspective(800px) rotateY('+((e.clientX-r.left)/r.width-.5)*7+'deg) rotateX('+(.5-(e.clientY-r.top)/r.height)*7+'deg)'};b.onpointerleave=b.onpointercancel=b.onpointerup=()=>b.style.transform=''});
+const add=(k,a)=>data[k]=a;
+add('চাকরি',['তোমার দক্ষতা বাড়ালে ভালো কাজের ডাক আসবে 💼','একটা ইন্টারভিউ তোমার আত্মবিশ্বাস বাড়িয়ে দেবে 🎯','লেগে থাকলে পছন্দের কাজের পথ খুলবে 🚪']);
+add('ভালোবাসা',['যে তোমার যত্ন নেয়, তাকে একটু সময় দাও 💖','মন খুলে কথা বললে ভুল বোঝাবুঝি কমবে 🌷','সঠিক মানুষ সঠিক সময়েই আসবে ⏳']);
+add('খেলা',['অনুশীলন চালালে পরের ম্যাচে চমক দেখাবে 🏏','দলের সবাই তোমার ওপর ভরসা করবে 🤝','একটা দারুণ মুহূর্ত তোমার জন্য অপেক্ষা করছে 🏆']);
+add('স্বাস্থ্য',['বেশি পানি আর ভালো ঘুম তোমাকে চাঙা রাখবে 💧','একটু হাঁটলে মনটাও ফুরফুরে হবে 🚶','নিজের যত্ন নিলে দিনটা ভালো কাটবে 🌿']);
+const keys={'পড়াশোনা':/পড়|পরীক্ষা|রেজাল্ট|স্কুল|কলেজ|porik|pora|exam|result|study/i,'টাকা':/টাকা|ধনী|ব্যবসা|আয়|taka|money|business/i,'চাকরি':/চাকরি|কাজ|chakri|job|career/i,'ভালোবাসা':/ভালোবাসা|প্রেম|বিয়ে|love|prem|biye|bhalobasa/i,'বন্ধু':/বন্ধু|bondhu|friend/i,'খেলা':/খেলা|ক্রিকেট|ফুটবল|khela|cricket|football|game/i,'স্বাস্থ্য':/স্বাস্থ্য|শরীর|অসুখ|health|sorir/i};
+const other=['এই ব্যাপারে ধৈর্য ধরলে ভালো খবর আসতে পারে 🌟','প্রথম ছোট পদক্ষেপটা নিলে পথ পরিষ্কার হবে 👣','তুমি যতটা ভাবছ, তার চেয়ে ভালো কিছু হতে পারে ✨','কাছের কারও পরামর্শ কাজে লাগবে 🤝'];
+add('বিয়ে',['তোমার বিয়েতে খুব হাসিখুশি আয়োজন হতে পারে 💍','সময় হলে ভালো একজন সঙ্গী পাবে 💐']);
+add('বিদেশ',['প্রস্তুতি নিলে দূর দেশে যাওয়ার সুযোগ আসতে পারে ✈️','নতুন একটা ভাষা শিখলে দরজা খুলবে 🌍']);
+add('পরিবার',['তোমার ঘরে আনন্দের খবর আসতে পারে 🏡','মা-বাবা তোমাকে নিয়ে গর্ব করবেন 🥰']);
+add('বাড়ি-গাড়ি',['ধীরে ধীরে জমালে স্বপ্নের জিনিসটা হতে পারে 🏠','আজকের পরিকল্পনা একদিন চাবি হয়ে হাতে আসবে 🔑']);
+add('ভ্রমণ',['সামনে একটা সুন্দর বেড়ানো হতে পারে ⛰️','বন্ধুদের সাথে ঘুরতে যাওয়ার ডাক আসবে 🎒']);
+add('বিখ্যাত',['তোমার প্রতিভা অনেকের চোখে পড়তে পারে 🌟','নিয়মিত চেষ্টা করলে নাম ছড়াবে 🎤']);
+add('সাধারণ',['সামনে নতুন সুযোগ আর নতুন অভিজ্ঞতা আসতে পারে 🌅','তোমার আজকের চেষ্টাই আগামীকে সুন্দর করবে ✨','একটা চমক তোমার জন্য অপেক্ষা করতে পারে 🎁']);
+const more={'বিয়ে':/বিয়ে|\bbiye|\bbiya|marriage/i,'বিদেশ':/বিদেশ|bidesh|abroad|visa/i,'পরিবার':/পরিবার|মা-বাবা|poribar|family|abbu|ammu/i,'বাড়ি-গাড়ি':/বাড়ি|গাড়ি|ফোন|\bbari|gari|bike|phone/i,'ভ্রমণ':/ভ্রমণ|ঘুরতে|ghur|travel|tour/i,'বিখ্যাত':/বিখ্যাত|bikkhato|famous|youtube|tiktok/i};
+const general={'সাধারণ':/ভবিষ্য|কী ঘটবে|কি হবে|vob|bhob|bobis|future|ghotbe|ki hobe/i};
+const colors=['সোনালি','নীল','সবুজ','গোলাপি','বেগুনি','লাল'];
+let topic='পড়াশোনা',busy=false,last='',hist=[];
+try{hist=JSON.parse(localStorage.getItem('akh'))||[]}catch(e){}
+const draw=()=>{$('hist').replaceChildren(...(hist.length?hist:['এখনো কিছু নেই। উপরে গোলকে ছোঁও।']).map(t=>{const li=document.createElement('li');li.textContent=t;return li}))};
+Object.keys(data).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.setAttribute('aria-pressed',k===topic);b.onclick=()=>{topic=k;[...$('tabs').children].forEach(c=>c.setAttribute('aria-pressed',c===b))};$('tabs').append(b)});
+function tell(){
+ const n=$('name').value.trim();
+ if(!n){$('msg').textContent='আগে তোমার নামটা লেখো।';$('name').focus();return}
+ const q=$('q').value.trim();
+ if(!q){$('msg').textContent='কোন বিষয়ে জানতে চাও, সেটা লেখো।';$('q').focus();return}
+ if(/মৃত্যু|মরব|মারা |অসুখ|রোগ|\bmorbo|\bmara|death|osukh|cancer/i.test(q)){$('msg').textContent='মৃত্যু বা অসুখ নিয়ে এই সাইট কিছু বলে না। অন্য বিষয় লেখো।';return}
+ if(!busy){const all={...more,...keys,...general};topic=Object.keys(all).find(k=>all[k].test(q))||'অন্য';if(topic==='অন্য')data[topic]=other}
+ if(busy)return;busy=true;$('stage').classList.add('busy');$('result').classList.remove('show');$('msg').textContent='তারারা হিসাব করছে...';warp=14;
+ $('stage').scrollIntoView({behavior:'smooth',block:'center'});
+ setTimeout(()=>{
+  const h=Math.floor(Math.random()*1e9);
+  if(!seen[topic]||!seen[topic].length)seen[topic]=[...data[topic]];
+  const t=seen[topic].splice(h%seen[topic].length,1)[0];burst();const p=60+h%41,num=1+h%99,col=colors[h%6];
+  $('who').textContent=n+', “'+q+'” নিয়ে তোমার ভবিষ্যৎ';$('pct').textContent=p+'%';$('num').textContent=num;$('col').textContent=col;
+  $('result').classList.add('show');$('stage').classList.remove('busy');$('msg').textContent='';warp=1;
+  $('bar').style.width='0';setTimeout(()=>$('bar').style.width=p+'%',100);
+  const a=Array.from(t);let i=0;$('text').textContent='';const id=setInterval(()=>{$('text').textContent+=a[i++];if(i>=a.length){clearInterval(id);busy=false}},35);
+  last=n+': '+t+' (AK-World Future)';hist=[n+': '+t,...hist].slice(0,5);draw();try{localStorage.setItem('akh',JSON.stringify(hist))}catch(e){}
+  $('result').scrollIntoView({behavior:'smooth',block:'nearest'});
+ },2600);
+}
+$('go').onclick=$('orb').onclick=tell;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(last);$('copy').textContent='কপি হয়েছে ✓'}catch(e){$('copy').textContent='কপি হলো না, স্ক্রিনশট নাও'}setTimeout(()=>$('copy').textContent='ফলাফল কপি করো',2000)};
+const cv=$('sky'),x=cv.getContext('2d');let W,H,warp=1;
+const size=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight};size();onresize=size;
+const S=Array.from({length:110},()=>({x:Math.random()*2-1,y:Math.random()*2-1,z:Math.random()}));
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+(function loop(){
+ x.clearRect(0,0,W,H);
+ for(const s of S){if(!still)s.z-=.0015*warp;if(s.z<=.05){s.z=1;s.x=Math.random()*2-1;s.y=Math.random()*2-1}
+  x.fillStyle='rgba(255,230,190,'+(1-s.z*.8)+')';x.beginPath();x.arc(W/2+s.x/s.z*W/2,H/2+s.y/s.z*H/2,(1-s.z)*2.2,0,7);x.fill()}
+ requestAnimationFrame(loop)})();
+draw();
+
+let ac,mute=false;
+function tone(notes){if(mute)return;try{ac=ac||new AudioContext();ac.resume();notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.12;o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.5)})}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='snd')tone(b.id==='orb'||b.id==='go'?[330,440,554,660]:[520])});
+new MutationObserver(()=>{if($('result').classList.contains('show'))tone([523,659,784,1047])}).observe($('result'),{attributes:true,attributeFilter:['class']});
+$('snd').onclick=()=>{mute=!mute;if(mute&&'speechSynthesis'in window)speechSynthesis.cancel();$('snd').textContent=mute?'🔇':'🔊';$('snd').setAttribute('aria-pressed',!mute)};
+const pool=['শিগগিরই ভালো খবর পাবে 📩','একটা স্বপ্ন পূরণের পথ খুলবে 🌈','নতুন বন্ধু জুটবে 🤝','তোমার হাসি কারও দিন ভালো করবে 😊','পরিশ্রমের ফল মিলবে 🏆','আজ পছন্দের খাবার পেতে পারো 🍛','একটা ছোট চমক আসছে 🎁','নতুন কিছু শিখবে 💡'];
+function deal(){const a=[...pool].sort(()=>Math.random()-.5).slice(0,3);$('cards').replaceChildren(...a.map(t=>{const c=document.createElement('button');c.className='card';c.setAttribute('aria-label','ভাগ্যের কার্ড');c.innerHTML='<span><i>🌟</i><b></b></span>';c.onclick=()=>{if($('cards').querySelector('.on'))return;c.querySelector('b').textContent=t;c.classList.add('on');c.setAttribute('aria-label',t);last=t+' (AK-World Future)';burst()};return c}))}
+deal();$('shuffle').onclick=deal;
+const wt=['পড়াশোনা','চাকরি','খেলা','ভ্রমণ','টাকা','বন্ধু'];let turn=0;
+$('spin').onclick=()=>{$('spin').disabled=true;const i=Math.floor(Math.random()*6);turn=Math.ceil(turn/360)*360+1440+(330-i*60);$('wheel').style.transform='rotate('+turn+'deg)';$('wout').textContent='ঘুরছে...';setTimeout(()=>{$('wout').textContent='আজকের বিষয়: '+wt[i]+'। “ভবিষ্যৎ” মেনুতে বসিয়ে দিয়েছি।';$('q').value=wt[i];$('spin').disabled=false;burst()},3100)};
+$('fgo').onclick=()=>{const a=[$('f1').value.trim().toLowerCase(),$('f2').value.trim().toLowerCase()];if(!a[0]||!a[1]){$('fout').textContent='দুটো নামই লেখো।';return}let h=0;for(const c of a.sort().join('+'))h=(h*31+c.codePointAt(0))>>>0;$('fout').textContent='বন্ধুত্ব স্কোর: '+(60+h%41)+'% 💛 (শুধু মজার জন্য)';burst()};
+let ai=null;
+if(window.claude&&claude.use){claude.use('sample').then(a=>{ai=a;$('aibox').hidden=!a})}
+$('ask').onclick=async()=>{const q=$('aq').value.trim();if(!q||!ai)return;$('ask').disabled=true;$('aout').textContent='ভাবছি...';
+ try{const r=await ai('You are a playful fortune teller on an entertainment website. Reply in simple Bangla script, 2-3 short sentences, warm and positive, using "may" language, never certain. Make clear it is for fun. Do not predict death, illness, disasters or give money, betting or medical advice; kindly say you cannot. If the question shows real distress or danger, drop the game and kindly urge talking to a trusted person or emergency help. The question: '+q,{onText:({text})=>$('aout').textContent=text});$('aout').textContent=r.text;last=r.text+' (AK-World Future)'}
+ catch(e){$('aout').textContent='এখন AI উত্তর পাওয়া গেল না। পরে চেষ্টা করো।'}$('ask').disabled=false};
+
+const zs=['মেষ','বৃষ','মিথুন','কর্কট','সিংহ','কন্যা','তুলা','বৃশ্চিক','ধনু','মকর','কুম্ভ','মীন'];
+const zt=['আজ নতুন কিছু শুরু করার ইচ্ছা হতে পারে 🚀','ধৈর্য ধরলে দিনটা সুন্দর কাটবে 🌿','একটা মজার খবর শুনতে পারো 😄','পরিবারের সাথে ভালো সময় কাটতে পারে 🏡','তোমার আত্মবিশ্বাস সবার নজর কাড়বে 🦁','গোছানো কাজে আজ সাফল্য আসতে পারে ✅'];
+$('zod').replaceChildren(...zs.map((z,i)=>{const b=document.createElement('button');b.textContent=z;b.onclick=()=>{$('zout').textContent=z+': '+zt[(i+new Date().getDate())%6];burst()};return b}));
+let taps=0;$('egg').onclick=()=>{taps++;if(taps<3){$('egg').textContent=taps<2?'🥚':'🐣';$('eout').textContent='আরও '+(3-taps)+' বার';return}
+ if(taps===3){$('egg').textContent=['🦄','🐉','👑','🎁'][Math.floor(Math.random()*4)];$('eout').textContent=pool[Math.floor(Math.random()*pool.length)];burst()}else{taps=0;$('egg').textContent='🥚';$('eout').textContent='তিনবার ট্যাপ করো'}};
+const qs=[['ছুটির দিনে কী করো?'],['কোনটা বেশি পছন্দ?'],['বন্ধুরা তোমাকে কী বলে?'],['কোথায় যেতে চাও?'],['কোন শক্তি চাও?']];
+const opts=[['বই পড়ি','খেলাধুলা','আঁকি বা গান'],['অঙ্ক-বিজ্ঞান','মাঠ','রং-সুর'],['বুদ্ধিমান','চটপটে','সৃজনশীল'],['মহাকাশ','স্টেডিয়াম','শিল্প মেলা'],['সব জানা','অনেক গতি','জাদুর তুলি']];
+const jobs=['বিজ্ঞানী 🔬','তারকা খেলোয়াড় 🏅','বিখ্যাত শিল্পী 🎨'];let qi=0,sc=[0,0,0];
+function quiz(){if(qi===5){const w=jobs[sc.indexOf(Math.max(...sc))];$('qq').textContent='তুমি হতে পারো '+w+' (মজার ফলাফল)';last='তুমি হতে পারো '+w+' (AK-World Future)';burst();const b=document.createElement('button');b.textContent='আবার খেলো';b.onclick=()=>{qi=0;sc=[0,0,0];quiz()};$('qa').replaceChildren(b);return}
+ $('qq').textContent=(qi+1)+'/5: '+qs[qi][0];$('qa').replaceChildren(...opts[qi].map((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{sc[i]++;qi++;quiz()};return b}))}
+quiz();
+const tag=(el,t)=>el.closest('section').dataset.t=t;
+tag($('cards'),'g');tag($('wheel'),'g');tag($('f1'),'g');tag($('zod'),'r');
+const home=[document.querySelector('main>p'),$('stage'),$('go').closest('.box'),$('result'),$('hist').closest('.box'),$('aibox')];home.forEach(e=>e.dataset.t='h');
+const nav=document.createElement('nav');[['h','ভবিষ্যৎ'],['g','খেলা'],['r','রাশিফল'],['c','মনের কথা']].forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n;b.dataset.k=k;b.onclick=()=>show(k);nav.append(b)});document.querySelector('h1').after(nav);
+function show(k){document.querySelectorAll('[data-t]').forEach(e=>e.classList.toggle('off',e.dataset.t!==k));[...nav.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
+show('h');
+const quotes=['ছোট চেষ্টাও তোমাকে এগিয়ে নেয় 🌱','আজ একটু বেশি হাসো 😊','ভুল থেকেই শেখা শুরু হয় 💡','নিজের ওপর ভরসা রাখো 💪','ভালো কাজ কখনো ছোট নয় 🌟','ধীরে হলেও থেমো না 🐢','আজ কাউকে ধন্যবাদ দাও 💛'];
+$('daily').textContent='আজকের বাণী: '+quotes[Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%quotes.length];
+function hoot(){try{ac=ac||new AudioContext();ac.resume();[[0,.25],[.35,.5]].forEach(([at,len])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(330,t+len);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.25,t+.06);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)})}catch(e){}}
+$('speak').textContent='🦉 পেঁচার মুখে শোনো';
+$('speak').onclick=()=>{if(!('speechSynthesis'in window)){$('vout').textContent='এই ফোনে পড়ে শোনানো যাচ্ছে না।';return}if(mute){$('vout').textContent='আগে শব্দ চালু করো।';return}speechSynthesis.cancel();hoot();const body=(last||$('daily').textContent).replace(' (AK-World Future)',''),text='হু হু! আমি জাদুর পেঁচা। শোনো বন্ধু। '+body+'। হাসিখুশি থেকো!';const u=new SpeechSynthesisUtterance(text);u.lang='bn-BD';const v=speechSynthesis.getVoices().find(v=>/^bn/i.test(v.lang));if(v)u.voice=v;u.pitch=1.45;u.rate=.88;$('owl').textContent='🦉💬';u.onend=u.onerror=()=>$('owl').textContent='🦉';setTimeout(()=>speechSynthesis.speak(u),900);$('vout').textContent=text;};
+let lt=0;if(!still)addEventListener('pointermove',e=>{const n=Date.now();if(n-lt<70)return;lt=n;const s=document.createElement('span');s.className='trail';s.textContent='✦';s.style.left=e.clientX+'px';s.style.top=e.clientY+'px';document.body.append(s);setTimeout(()=>s.remove(),600)},{passive:true});
+const sc2=$('scr'),sg=sc2.getContext('2d');
+function cover(){sc2.style.background='center/contain';sc2.dataset.t=pool[Math.floor(Math.random()*pool.length)];sg.globalCompositeOperation='source-over';sg.fillStyle='#b9b4cc';sg.fillRect(0,0,320,90);sg.fillStyle='#2a1500';sg.font='20px sans-serif';sg.textAlign='center';sg.fillText('আঙুল দিয়ে ঘষো ✨',160,52);let under=$('under');if(!under){under=document.createElement('p');under.id='under';sc2.after(under)}under.textContent='';sc2.n=0}
+const rub=e=>{const r=sc2.getBoundingClientRect();sg.globalCompositeOperation='destination-out';sg.beginPath();sg.arc((e.clientX-r.left)*320/r.width,(e.clientY-r.top)*90/r.height,22,0,7);sg.fill();if(++sc2.n===12){$('under').textContent=sc2.dataset.t;sg.clearRect(0,0,320,90)}};
+sc2.onpointermove=sc2.onpointerdown=rub;$('newscr').onclick=cover;const chat=[];
+const bubble=(who,t)=>{const p=document.createElement('p');p.textContent=who+': '+t;$('log').append(p);$('log').scrollTop=1e6;return p};
+$('send').onclick=async()=>{const m=$('ci').value.trim();if(!m||$('send').disabled)return;if(!ai){bubble('🦉','ভদ্র থাকো, মন দিয়ে তার কথা শোনো, তার পছন্দ জানার চেষ্টা করো, নিজের মতো থাকো, আর সে আগ্রহী না হলে সম্মানের সাথে মেনে নাও।');return}
+ $('send').disabled=true;$('ci').value='';bubble('তুমি',m);const out=bubble('🦉','ভাবছি...');chat.push({role:'user',content:m});
+ const rules='You are a kind AI owl friend on a website, listening to the user talk about a person they like or anything on their mind. Reply in simple warm Bangla script (they may type Banglish), 2-4 sentences, and follow their wishes about tone and topic. Do not role-play as their crush, partner or a real person, no romantic or sexual talk toward the user, keep everything suitable for teenagers. Encourage respect and accepting a no; never help with pressure, tracking or deceiving anyone. You cannot know what the other person feels. If they mention self-harm, abuse or danger, gently urge them to tell a trusted adult or call emergency services (999 in Bangladesh) now.';
+ try{const r=await ai([{role:'user',content:rules},{role:'assistant',content:'ঠিক আছে।'},...chat.slice(-11)],{cache:false,onText:({text})=>out.textContent='🦉: '+text});out.textContent='🦉: '+r.text;chat.push({role:'assistant',content:r.text})}
+ catch(e){out.textContent='🦉: এখন উত্তর দিতে পারছি না। একটু পরে আবার লেখো।';chat.pop()}
+ $('send').disabled=false};
+cover();show('h');
+</script>
+</body>
+</html>
